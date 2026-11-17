@@ -1,5 +1,46 @@
 # NAMA Analyze status
 
+## Goal page review checkpoint — 2026-11-17
+
+The user approved continuing after Customer. This checkpoint implements Goal only, following the agreed page-by-page review. Branch: `work/frontend-goal`, based on the preserved Customer checkpoint. Existing personal `.vscode/` settings remain untracked and untouched.
+
+- Enter through http://localhost:3000/start/idea → http://localhost:3000/start/customer → http://localhost:3000/start/goal.
+- A valid Customer submission saves its answers and opens Goal. Direct Goal access waits for draft recovery, then returns to Idea or Customer according to the first incomplete prerequisite. Guards use actual answer validity rather than saved-acknowledgement flags.
+- Goal matches the supplied reference title/description, three choice cards, optional note, example shortcut, NAMA mark/fonts, shared three-step navigation, RTL and dark/light themes. The required goal choices are market understanding, competitor comparison and opportunity discovery. The note is optional and bounded to 2000 characters.
+- A missing selection shows the reference error and focuses the first choice. Cards support keyboard activation and expose selection state. Enter saves, Shift+Enter inserts a newline, and IME Enter does not submit. Note-only input does not replace the required goal.
+- Drafts persist while editing and survive reload/back/progress navigation. Earlier-step edits invalidate Goal's saved acknowledgement while retaining its values. Theme/source preferences and manual workspace-name fields remain intact. Cross-tab prerequisite changes redirect safely; denied storage retains the clearly labelled tab-only fallback.
+- A valid Goal submission acknowledges the local draft and stays on Goal for review. `completed` remains false; there is no fake Home route or claim of project-profile/server persistence. The reference's completion/profile copy is replaced with accurate local-draft text. Home and authenticated brief upload remain the next review milestone.
+
+### Files changed
+
+- `frontend/src/app/start/goal/page.tsx`, `components/entry/goal-discovery.tsx`: real Goal route/form and accessible choice validation.
+- `components/entry/draft-validation.ts`: Goal schema plus shared Customer draft normalization/validity, so navigation guards and the rendered form agree.
+- `components/entry/discovery-header.tsx`: all three real question routes, prerequisite-aware progress and Goal → Customer back navigation.
+- `components/entry/customer-discovery.tsx`, `idea-discovery.tsx`: Customer → Goal continuation and invalidation of Goal's saved acknowledgement on earlier edits.
+- `scripts/goal_check.mjs`, `scripts/customer_check.mjs`: actual Goal behavior checks and updated Customer continuation regression. `README.md`, `docs/API.md`, this status entry: current route/testing instructions and draft-to-Django field mapping.
+
+No dependency installation, API contract change or database migration was needed. Goal choices/sample are static UI examples; no live research or external provider call occurs. Future authenticated upload maps `goalNote` to Django's existing `goal_note`.
+
+### Checks that passed
+
+| Exact command/check | Actual result |
+| --- | --- |
+| `docker compose run --rm --no-deps frontend npm run lint` | Zero warnings/errors |
+| `docker compose run --rm --no-deps frontend npm run typecheck` | Passed after explicitly preserving the Goal enum type in reactive form values |
+| `docker compose run --rm --no-deps frontend npm run build` | Passed; `/start/goal` generated alongside existing routes |
+| `docker compose build frontend` | Current frontend image built using cached locked dependencies |
+| `docker compose up -d --no-deps --wait frontend` | Frontend healthy; backend/database and persistent volume retained |
+| `npm.cmd --prefix frontend run typecheck` | Local editor route types regenerated; TypeScript passed |
+| `node scripts/goal_check.mjs` with `REFERENCE_ORIGIN=http://127.0.0.1:8767` | Prerequisite guards, real Customer continuation, required selection/optional note, error focus, all choices/toggle, example focus, keyboard/IME, reload/history/progress, earlier-answer/manual-name preservation, cross-tab guards, malformed/unsupported values and denied storage passed; no uncaught browser exceptions |
+| Goal viewports | Both themes at 1440x1000, 1280x900, 768x1024, 390x844, 844x390 and 320x740; aligned RTL content, loaded fonts, no horizontal overflow or overlapping form sections |
+| `node scripts/customer_check.mjs` | Existing Customer validation, fields, navigation, storage and layout cases passed with actual Goal continuation and return navigation |
+| `python scripts/smoke_check.py` | Direct/proxied real-database health and solar HTML/RTL/logo passed |
+| `git diff --check` | Passed |
+
+Goal desktop/mobile screenshots were visually compared with the readable reference; dark/light mobile and composer captures were inspected. Artifacts outside Git: `C:\Users\Admin\AppData\Local\Temp\nama-analyze-goal-TOiNY5` and `C:\Users\Admin\AppData\Local\Temp\nama-analyze-customer-gQFZEF`. The reference was served temporarily for inspection only. No remaining Goal UI/runtime blocker was found.
+
+**Next action:** user reviews Customer → Goal, required selection, optional note and back/edit recovery. Implement Home and the completed-brief handoff only after that review. The full entry-to-workspace milestone is not yet claimed complete.
+
 ## Customer page review checkpoint — 2026-11-14
 
 The user approved continuing after Idea. Following the agreed page-by-page review, this checkpoint implements Customer only. Branch: `work/frontend-customer`, based on the preserved Idea/auth checkpoint. Existing personal `.vscode/` settings remain untracked and untouched.

@@ -62,6 +62,11 @@ async function waitForCustomer() {
   await delay(150);
 }
 
+async function waitForGoal() {
+  await waitFor(() => evaluate("location.pathname.replace(/\\/$/, '') === '/start/goal' && document.querySelectorAll('.entry-choice[data-goal]').length === 3"), "Goal route and choices");
+  await evaluate("document.fonts.ready.then(() => true)");
+}
+
 async function fill(selector, text) {
   await evaluate(`document.querySelector(${JSON.stringify(selector)}).focus(); document.querySelector(${JSON.stringify(selector)}).select()`);
   await send("Input.insertText", { text });
@@ -81,6 +86,10 @@ async function screenshot(name) {
 const state = (field) => evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(store)}))?.[${JSON.stringify(field)}]`);
 const clickAudience = (value) => evaluate(`document.querySelector('.entry-choice[data-audience=${value}]').click()`);
 async function waitSaved() {
+  await waitForGoal();
+  assert.equal(await evaluate("location.search"), "");
+  await evaluate("document.querySelector('.entry-back').click()");
+  await waitForCustomer();
   await waitFor(() => evaluate("!!document.querySelector('#entry-save-status')?.textContent.trim()"), "Customer saved acknowledgement");
 }
 
@@ -178,7 +187,7 @@ try {
   assert.equal(await state("audience"), "consumer");
   assert.equal(await evaluate("location.pathname.replace(/\\/$/, '')"), "/start/customer");
   assert.equal(await evaluate("location.search"), "");
-  console.log("PASS audience alone is valid; empty/short text without audience is rejected; save stays on the review page");
+  console.log("PASS audience alone is valid; empty/short text without audience is rejected; valid Customer continues to Goal and Back restores it");
 
   for (const audience of ["business", "both", "consumer"]) {
     if (audience === "business") {

@@ -33,7 +33,7 @@ export function IdeaDiscovery() {
   const saved = draft.ideaSaved === true && ideaSchema.safeParse({ idea }).success;
 
   function editIdea(value: string) {
-    updateEntryState({ idea: value, ideaSaved: false, customerSaved: false, completed: false });
+    updateEntryState({ idea: value, ideaSaved: false, customerSaved: false, goalSaved: false, completed: false });
     clearErrors("idea");
   }
   function chooseExample(text: string) {

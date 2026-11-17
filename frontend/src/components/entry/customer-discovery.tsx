@@ -8,7 +8,7 @@ import { useEffect, useMemo, type KeyboardEvent } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { DiscoveryHeader } from "./discovery-header";
-import { audienceValues, budgetOptions, customerSchema, isValidIdea, MAX_ANSWER_LENGTH, MAX_MARKET_LENGTH } from "./draft-validation";
+import { budgetOptions, customerDraftValues, customerSchema, isValidIdea, MAX_ANSWER_LENGTH, MAX_MARKET_LENGTH } from "./draft-validation";
 import { updateEntryState, useEntryPersistence, useEntryReady, useEntryState } from "./entry-store";
 import "./idea-discovery.css";
 
@@ -28,10 +28,7 @@ export function CustomerDiscovery() {
   const persistent = useEntryPersistence();
   const theme = draft.theme === "light" ? "light" : "dark";
   const ideaValid = isValidIdea(draft.idea);
-  const customer = typeof draft.customer === "string" ? draft.customer.slice(0, MAX_ANSWER_LENGTH) : "";
-  const audience: CustomerForm["audience"] = audienceValues.find((value) => value === draft.audience) ?? "";
-  const market = typeof draft.market === "string" ? draft.market.slice(0, MAX_MARKET_LENGTH) : "";
-  const budget = budgetOptions.find((value) => value === draft.budget) ?? budgetOptions[0];
+  const { customer, audience, market, budget } = customerDraftValues(draft);
   const values = useMemo(() => ({ customer, audience, market, budget }), [customer, audience, market, budget]);
   const { register, handleSubmit, setValue, setFocus, clearErrors, formState: { errors } } = useForm<CustomerForm>({
     resolver: zodResolver(customerSchema), values, resetOptions: { keepErrors: true },
@@ -43,7 +40,7 @@ export function CustomerDiscovery() {
   }, [ready, ideaValid, router]);
 
   function edit(patch: Partial<CustomerForm>) {
-    updateEntryState({ ...patch, customerSaved: false, completed: false });
+    updateEntryState({ ...patch, customerSaved: false, goalSaved: false, completed: false });
     clearErrors();
   }
   function chooseAudience(value: CustomerForm["audience"]) {
@@ -58,6 +55,7 @@ export function CustomerDiscovery() {
   }
   function saveCustomer(data: CustomerForm) {
     updateEntryState({ ...data, customerSaved: true });
+    router.push("/start/goal");
   }
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
@@ -70,7 +68,7 @@ export function CustomerDiscovery() {
 
   return <main className="entry-discovery" data-theme={theme} aria-labelledby="entryTitle">
     <DiscoveryHeader step="customer" />
-    <form className="entry-step-form" id="customer-form" noValidate onSubmit={handleSubmit(saveCustomer)} aria-label="شناخت و ثبت مشتری">
+    <form className="entry-step-form" id="customer-form" noValidate onSubmit={handleSubmit(saveCustomer)} aria-label="ثبت مشتری و ادامه به انتخاب هدف">
       <section className="entry-question" aria-labelledby="entryTitle">
         <Image className="entry-mini-mark" src="/mark.svg" alt="" width={43} height={43} />
         <p className="entry-eyebrow">کمی بیشتر، کمی روشن‌تر</p>
@@ -103,9 +101,9 @@ export function CustomerDiscovery() {
           <div className="entry-composer-actions">
             <div className="entry-composer-tools">
               <button type="button" className="entry-example-shortcut" aria-label="استفاده از یک نمونهٔ مشتری" onClick={useExample}><Plus aria-hidden="true" /></button>
-              <span id="entry-input-help"><CornerDownLeft aria-hidden="true" /><span><bdi>Enter</bdi> برای ثبت <span className="entry-newline-help">· <bdi>Shift + Enter</bdi> خط جدید</span></span></span>
+              <span id="entry-input-help"><CornerDownLeft aria-hidden="true" /><span><bdi>Enter</bdi> برای ادامه <span className="entry-newline-help">· <bdi>Shift + Enter</bdi> خط جدید</span></span></span>
             </div>
-            <button className="entry-send" type="submit" aria-label="ثبت مشتری"><ArrowLeft aria-hidden="true" /></button>
+            <button className="entry-send" type="submit" aria-label="ادامه به انتخاب هدف"><ArrowLeft aria-hidden="true" /></button>
           </div>
         </div>
         {errors.customer && <p className="entry-error" id="entryError" role="alert">{errors.customer.message}</p>}

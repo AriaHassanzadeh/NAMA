@@ -3,6 +3,7 @@ import { z } from "zod";
 export const MAX_ANSWER_LENGTH = 2000;
 export const MAX_MARKET_LENGTH = 100;
 export const audienceValues = ["consumer", "business", "both"] as const;
+export const goalValues = ["market", "competitors", "opportunity"] as const;
 export const budgetOptions = [
   "هنوز مشخص نیست",
   "کمتر از ۲۰ میلیون تومان",
@@ -29,3 +30,21 @@ export const customerSchema = z.object({
 export function isValidIdea(value: unknown): boolean {
   return ideaSchema.safeParse({ idea: value }).success;
 }
+
+export function customerDraftValues(draft: Record<string, unknown>): z.infer<typeof customerSchema> {
+  return {
+    customer: typeof draft.customer === "string" ? draft.customer.slice(0, MAX_ANSWER_LENGTH) : "",
+    audience: audienceValues.find((value) => value === draft.audience) ?? "",
+    market: typeof draft.market === "string" ? draft.market.slice(0, MAX_MARKET_LENGTH) : "",
+    budget: budgetOptions.find((value) => value === draft.budget) ?? budgetOptions[0],
+  };
+}
+
+export function isValidCustomer(draft: Record<string, unknown>): boolean {
+  return customerSchema.safeParse(customerDraftValues(draft)).success;
+}
+
+export const goalSchema = z.object({
+  goal: z.enum(["", ...goalValues]),
+  goalNote: z.string().trim().max(MAX_ANSWER_LENGTH, "توضیح هدف باید حداکثر ۲۰۰۰ نویسه باشد."),
+}).refine((value) => value.goal !== "", { path: ["goal"], message: "یکی از هدف‌های بررسی را انتخاب کن." });

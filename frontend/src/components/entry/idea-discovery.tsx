@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Check, CornerDownLeft, Plus, RotateCcw, Shirt, Zap } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, type KeyboardEvent } from "react";
 import { useForm } from "react-hook-form";
@@ -97,6 +98,7 @@ export function IdeaDiscovery() {
         </div>
       </form>
       <div className="entry-footer-note">
+          <Link className="entry-demo-link" href="/workspace/home">مستقیم به نمونه برو <ArrowLeft aria-hidden="true" /></Link>
         <span>{persistent ? "پیش‌نویس فقط در همین مرورگر ذخیره می‌شود." : "ذخیره در مرورگر در دسترس نیست؛ پیش‌نویس فقط در این تب نگه داشته می‌شود."}</span>
         <span className="entry-demo-label"><ArrowLeft aria-hidden="true" /> مثال‌ها نمایشی‌اند؛ بدون اتصال به بازار واقعی</span>
       </div>

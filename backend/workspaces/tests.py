@@ -135,3 +135,107 @@ class WorkspaceAPITests(TestCase):
         self.assertEqual(client.patch(self.base + "/brief/", {"idea": "CSRF attempt"}, format="json").status_code, 403)
         token = client.get("/api/v1/auth/csrf/").json()["csrfToken"]
         self.assertEqual(client.patch(self.base + "/brief/", {"idea": "Allowed draft"}, format="json", HTTP_X_CSRFTOKEN=token).status_code, 200)
+
+
+class WorkspaceOnboardingTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.owner = get_user_model().objects.create_user(username="onboarding-owner", password="test-password")
+        cls.other = get_user_model().objects.create_user(username="onboarding-other", password="test-password")
+
+    def setUp(self):
+        self.client = APIClient()
+        self.client.force_authenticate(self.owner)
+        self.url = "/api/v1/workspaces/onboarding/"
+        self.payload = {"expected_user_id": self.owner.pk, "draft_id": str(uuid.uuid4()), "name": "My chosen project", "brief": {
+            "idea": "A small quality clothing business", "customer_description": "Working customers",
+            "audience": "consumer", "market": "Tehran", "budget_band": "Not decided",
+            "goal": "competitors", "goal_note": "Compare positioning",
+        }}
+
+    def test_completed_creation_and_identical_retry_keep_one_workspace_and_timestamp(self):
+        first = self.client.post(self.url, self.payload, format="json")
+        repeat = self.client.post(self.url, self.payload, format="json")
+        self.assertEqual((first.status_code, repeat.status_code), (201, 200))
+        self.assertEqual(first.json(), repeat.json())
+        self.assertEqual(Workspace.objects.count(), 1)
+        self.assertEqual(ProjectBrief.objects.count(), 1)
+        self.assertEqual(first.json()["workspace"]["id"], self.payload["draft_id"])
+        self.assertIsNotNone(first.json()["brief"]["completed_at"])
+        self.assertIn("no-store", first["Cache-Control"])
+
+    def test_retry_never_overwrites_a_manually_renamed_workspace(self):
+        self.client.post(self.url, self.payload, format="json")
+        self.client.patch(f'/api/v1/workspaces/{self.payload["draft_id"]}/', {"name": "Keep my manual name"}, format="json")
+        self.payload["name"] = "An automatic replacement"
+        response = self.client.post(self.url, self.payload, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["workspace"]["name"], "Keep my manual name")
+
+    def test_invalid_full_brief_does_not_create_or_modify_records(self):
+        self.payload["brief"]["goal"] = ""
+        response = self.client.post(self.url, self.payload, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Workspace.objects.exists())
+        self.assertFalse(ProjectBrief.objects.exists())
+
+    def test_foreign_draft_id_is_private_and_never_mutated(self):
+        foreign = Workspace.objects.create(pk=self.payload["draft_id"], owner=self.other, name="Private other project")
+        response = self.client.post(self.url, self.payload, format="json")
+        self.assertEqual(response.status_code, 404)
+        self.assertNotIn("Private other project", response.content.decode())
+        foreign.refresh_from_db()
+        self.assertEqual(foreign.name, "Private other project")
+        self.assertFalse(ProjectBrief.objects.filter(workspace=foreign).exists())
+
+    def test_revised_snapshot_updates_the_same_brief_and_preserves_name(self):
+        first = self.client.post(self.url, self.payload, format="json").json()
+        self.payload["brief"]["idea"] = "A revised quality clothing business"
+        self.payload["brief"]["audience"] = "both"
+        response = self.client.post(self.url, self.payload, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["brief"]["id"], first["brief"]["id"])
+        self.assertEqual(response.json()["brief"]["idea"], self.payload["brief"]["idea"])
+        self.assertEqual(response.json()["brief"]["audience"], "both")
+        self.assertEqual(response.json()["workspace"]["name"], self.payload["name"])
+        self.assertEqual((Workspace.objects.count(), ProjectBrief.objects.count()), (1, 1))
+
+    def test_session_and_csrf_are_required_and_owner_cannot_be_assigned(self):
+        client = APIClient(enforce_csrf_checks=True)
+        self.assertEqual(client.post(self.url, self.payload, format="json").status_code, 403)
+        client.force_login(self.owner)
+        self.assertEqual(client.post(self.url, self.payload, format="json").status_code, 403)
+        token = client.get("/api/v1/auth/csrf/").json()["csrfToken"]
+        self.payload["owner"] = self.other.pk
+        response = client.post(self.url, self.payload, format="json", HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(Workspace.objects.get().owner, self.owner)
+
+    def test_account_changed_after_client_snapshot_never_creates_or_modifies_records(self):
+        # A tab can retain account A's draft while another tab signs in as B.
+        client = APIClient(enforce_csrf_checks=True)
+        client.force_login(self.other)
+        token = client.get("/api/v1/auth/csrf/").json()["csrfToken"]
+        response = client.post(self.url, self.payload, format="json", HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Workspace.objects.exists())
+        self.assertFalse(ProjectBrief.objects.exists())
+        self.assertNotIn(self.payload["draft_id"], response.content.decode())
+        self.assertNotIn(self.payload["brief"]["idea"], response.content.decode())
+
+        self.assertEqual(self.client.post(self.url, self.payload, format="json").status_code, 201)
+        before_workspace = list(Workspace.objects.values())
+        before_brief = list(ProjectBrief.objects.values())
+        self.payload["brief"]["idea"] = "A stale account must not overwrite this project"
+        response = client.post(self.url, self.payload, format="json", HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(list(Workspace.objects.values()), before_workspace)
+        self.assertEqual(list(ProjectBrief.objects.values()), before_brief)
+
+    def test_expected_account_is_required_before_creating_a_workspace(self):
+        self.payload.pop("expected_user_id")
+        response = self.client.post(self.url, self.payload, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("expected_user_id", response.json())
+        self.assertFalse(Workspace.objects.exists())
+        self.assertFalse(ProjectBrief.objects.exists())

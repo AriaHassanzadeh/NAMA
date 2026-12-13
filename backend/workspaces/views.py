@@ -1,15 +1,16 @@
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from rest_framework import generics, status
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from market.models import Ad, Product, Shop
 from .models import ProjectBrief, SavedAd, SavedProduct, SavedReport, SavedShop, ShopWatch, Workspace
-from .serializers import ProjectBriefSerializer, SavedReportSerializer, ShopWatchInputSerializer, WorkspaceSerializer
+from .serializers import OnboardingResponseSerializer, OnboardingSerializer, ProjectBriefSerializer, SavedReportSerializer, ShopWatchInputSerializer, WorkspaceSerializer
 
 
 def owned_workspace(request, workspace_id):
@@ -35,6 +36,33 @@ class WorkspaceDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         return Workspace.objects.filter(owner=self.request.user)
+
+
+@method_decorator(never_cache, name="dispatch")
+class WorkspaceOnboardingView(APIView):
+    serializer_class = OnboardingSerializer
+
+    def post(self, request):
+        validator = OnboardingSerializer(data=request.data)
+        validator.is_valid(raise_exception=True)
+        data = validator.validated_data
+        if data["expected_user_id"] != request.user.pk:
+            raise PermissionDenied("The signed-in account changed. Refresh your session before saving.")
+        with transaction.atomic():
+            workspace, created = Workspace.objects.get_or_create(
+                id=data["draft_id"], defaults={"owner": request.user, "name": data["name"]},
+            )
+            # Lock only an owned row. A foreign UUID is never updated or exposed.
+            workspace = get_object_or_404(Workspace.objects.select_for_update(), pk=workspace.pk, owner=request.user)
+            brief, _ = ProjectBrief.objects.get_or_create(workspace=workspace)
+            changes = [field for field, value in data["brief"].items() if getattr(brief, field) != value]
+            if changes or brief.completed_at is None:
+                for field, value in data["brief"].items():
+                    setattr(brief, field, value)
+                brief.completed_at = timezone.now()
+                brief.save(update_fields=[*changes, "completed_at", "updated_at"])
+            result = OnboardingResponseSerializer({"workspace": workspace, "brief": brief}).data
+        return Response(result, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 
 @method_decorator(never_cache, name="dispatch")

@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, Check, CornerDownLeft, Globe, Plus, Store, Users } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, type KeyboardEvent } from "react";
 import { useForm } from "react-hook-form";
@@ -112,6 +113,7 @@ export function CustomerDiscovery() {
           <span id="entry-character-count" aria-label={`${persianNumber.format(customer.length)} از ۲۰۰۰ نویسه`}>{persianNumber.format(customer.length)} / ۲۰۰۰</span>
         </div>
         <div className="entry-footer-note">
+          <Link className="entry-demo-link" href="/workspace/home">مستقیم به نمونه برو <ArrowLeft aria-hidden="true" /></Link>
           <span>{persistent ? "پیش‌نویس فقط در همین مرورگر ذخیره می‌شود." : "ذخیره در مرورگر در دسترس نیست؛ پیش‌نویس فقط در این تب نگه داشته می‌شود."}</span>
           <span>نمونهٔ مشتری نمایشی است؛ اطلاعات اولیه را خودت وارد کن.</span>
         </div>

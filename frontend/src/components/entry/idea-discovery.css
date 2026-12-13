@@ -114,3 +114,5 @@
   .entry-question { animation:entry-question-reveal .35s ease both; }
   @keyframes entry-question-reveal { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
 }
+
+.entry-demo-link{display:inline-flex;align-items:center;gap:6px;color:var(--entry-ink);text-decoration:underline;text-underline-offset:4px;white-space:nowrap}.entry-demo-link svg{inline-size:13px;block-size:13px}

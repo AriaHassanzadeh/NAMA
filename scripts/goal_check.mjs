@@ -85,8 +85,14 @@ async function screenshot(name) {
 
 const state = (field) => evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(store)}))?.[${JSON.stringify(field)}]`);
 const chooseGoal = (value) => evaluate(`document.querySelector('.entry-choice[data-goal=${value}]').click()`);
+async function homeAndReturn() {
+  await waitFor(() => evaluate("location.pathname.replace(/\\/$/,'') === '/workspace/home' && !!document.querySelector('.ws-app')"), "completed questions enter Home");
+  await evaluate("history.back()");
+  await waitForGoal();
+}
 async function saveGoal() {
   await evaluate("document.querySelector('.entry-send').click()");
+  await homeAndReturn();
   await waitFor(() => evaluate("!!document.querySelector('#entry-save-status')?.textContent.trim()"), "Goal saved acknowledgement");
 }
 
@@ -190,10 +196,10 @@ try {
   assert.equal(await state("goal"), "market");
   assert.equal(await state("goalNote"), "");
   assert.equal(await state("goalSaved"), true);
-  assert.equal(await state("completed"), false);
+  assert.equal(await state("completed"), true);
   assert.equal(await evaluate("location.pathname.replace(/\\/$/, '')"), "/start/goal");
   assert.equal(await evaluate("location.search"), "");
-  console.log("PASS Goal selection is required, note alone is rejected, and an empty optional note saves without a fake Home route");
+  console.log("PASS Goal selection is required, note alone is rejected, and an empty optional note completes into real Home");
 
   for (const goal of ["competitors", "opportunity", "market"]) {
     if (goal === "competitors") {
@@ -220,6 +226,7 @@ try {
   await delay(100);
   assert.equal(await state("goalSaved"), false);
   await enter();
+  await homeAndReturn();
   await waitFor(() => evaluate("document.querySelector('#entry-save-status')?.textContent.includes('هدفت ذخیره شد.')"), "saved Goal acknowledgement");
   await waitFor(() => evaluate(`document.querySelector('#entryAnswer').value === ${JSON.stringify(note)}`), "trimmed saved Goal note");
   for (const [field, value] of Object.entries({idea,customer,market,budget,workspaceName:"نام دستی فضای من",source:"instagram"})) assert.equal(await state(field), value);
@@ -316,6 +323,7 @@ try {
   await chooseGoal("competitors");
   await fill("#entryAnswer",memoryNote);
   await enter();
+  await homeAndReturn();
   await waitFor(()=>evaluate("document.querySelector('#entry-save-status')?.textContent.includes('هدفت در این تب ثبت شد.')"),"in-memory Goal save");
   assert.equal(await evaluate("document.querySelector('.entry-footer-note').textContent.includes('فقط در این تب')"),true);
   await evaluate("document.querySelector('.entry-back').click()");

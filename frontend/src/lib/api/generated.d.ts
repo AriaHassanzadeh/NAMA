@@ -554,6 +554,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/onboarding/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workspaces_onboarding_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -744,6 +760,18 @@ export interface components {
             crop_height?: number | null;
             media_kind?: components["schemas"]["AdFormatEnum"];
             video_url?: (string) | null;
+        };
+        Onboarding: {
+            expected_user_id: number;
+            /** Format: uuid */
+            draft_id: string;
+            /** @default پروژهٔ من */
+            name: string;
+            brief: components["schemas"]["ProjectBrief"];
+        };
+        OnboardingResponse: {
+            workspace: components["schemas"]["Workspace"];
+            brief: components["schemas"]["ProjectBrief"];
         };
         PaginatedAdList: {
             /** @example 123 */
@@ -2444,6 +2472,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShopWatchList"];
+                };
+            };
+        };
+    };
+    workspaces_onboarding_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Use csrfToken from /auth/csrf/ with its cookie; login rotates it and returns the next token. */
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Onboarding"];
+                "application/x-www-form-urlencoded": components["schemas"]["Onboarding"];
+                "multipart/form-data": components["schemas"]["Onboarding"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingResponse"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingResponse"];
                 };
             };
         };

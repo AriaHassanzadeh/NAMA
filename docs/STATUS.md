@@ -1,5 +1,48 @@
 # NAMA Analyze status
 
+## Home implementation checkpoint — 2026-12-13
+
+The user requested pushing the current work before further implementation. Branch: `work/frontend-home`, based on `72241fc`. This is a work-in-progress checkpoint; Home browser validation and final production-build verification remain unfinished. Preserve the historical checkpoints below. Personal `.vscode/` settings, `.env`, local emails and dependency/build directories are excluded from this checkpoint.
+
+### Current implementation
+
+- Added the real Next.js `/workspace/home` route with the NAMA right sidebar, header, hero/search, setup cards, two banners, sample selections, Ads / Products / Shops tabs and chart/shop insights. Entry and workspace themes have independent preferences. Native dialogs provide search/catalog previews, record details, project profile, saved items and report quick-save; full catalog pages remain later milestones.
+- Home calls the existing same-origin Django APIs backed by PostgreSQL demo records. Counts, cards, crops and metrics come from those APIs. Data stays explicitly illustrative; USD values are preserved, undated trends are not presented as live/time-filtered market research, and thumbnail-only media does not pretend to play video.
+- Completing Goal now marks the local brief complete and enters Home. Idea, Customer and Goal provide the explicit prepared-demo link without completing a brief. Anonymous answers remain browser-local; signed-in completed answers synchronize to Django and are available through the project profile, including edits and manual workspace names.
+- Added session/CSRF-protected `POST /api/v1/workspaces/onboarding/` with `expected_user_id`, stable `draft_id`, `name` and validated `brief`. Retries reuse the same workspace, preserve manual names and reject foreign ownership or an account-switch mismatch before writes. An unchanged successful browser snapshot reads current server values rather than uploading stale answers on every reload. Account-tagged drafts are hidden after logout. No database model or migration changed.
+- Added Recharts `3.11.3` with React-matched `react-is` `19.3.1`. Updated the locked `cross-spawn` and the existing narrow `minimatch` override to resolve the reported dependency advisories. Existing Next.js/React/Node pins are retained.
+- Regenerated `docs/api/openapi.json` and `frontend/src/lib/api/generated.d.ts`. Added `scripts/home_check.mjs` and updated Goal browser checks for the actual Home continuation; these changed browser checks have not yet been completed successfully.
+
+### Files changed
+
+- `frontend/src/app/workspace/`, `frontend/src/components/workspace/`: Home route/layout, catalog cards, native dialogs, project profile/synchronization UI and responsive styles.
+- `frontend/src/lib/api/catalog.ts`, `project.ts`, `generated.d.ts`: typed API integration, runtime response checks and owner-scoped draft synchronization.
+- `frontend/src/components/entry/`: completed-brief handoff, current draft accessor and direct demo links; `components/auth/account-form.tsx`: allowlisted return to Home after sign-in.
+- `backend/workspaces/{serializers,views,urls,tests}.py`, `backend/config/api_schema.py`: onboarding API, ownership/account-switch validation and behavior coverage.
+- `frontend/package.json`, `package-lock.json`, `docs/api/openapi.json`, `scripts/home_check.mjs`, `scripts/goal_check.mjs` and this status entry.
+
+### Actual verification before interruption (2026-12-03)
+
+| Exact command | Observed result |
+| --- | --- |
+| `docker compose exec -T backend python manage.py test --verbosity 1` | All **58 tests passed**, including ownership, idempotency, validation and real session/CSRF account-switch cases |
+| `docker compose exec -T backend python manage.py check` | No issues |
+| `docker compose exec -T backend python manage.py makemigrations --check --dry-run` | No changes detected |
+| `docker compose exec -T backend python manage.py migrate --check` | Passed |
+| `docker compose exec -T backend python manage.py spectacular --file /tmp/nama-openapi.json --format openapi-json --validate --fail-on-warn` | Passed; copied schema to the repository |
+| `npm.cmd exec --yes --package=openapi-typescript@7.13.0 --package=typescript@5.9.3 -- openapi-typescript docs/api/openapi.json --output frontend/src/lib/api/generated.d.ts` | Passed |
+| `docker compose run --rm --no-deps frontend npm run lint` | Passed before the final dialog-state type correction |
+| `docker compose run --rm --no-deps frontend npm audit --json` | Zero vulnerabilities after lockfile repairs |
+| `docker compose build frontend` | Development image built; locked installation reported zero vulnerabilities |
+| `docker compose up -d --no-deps --renew-anon-volumes --wait frontend` | Frontend healthy at that check; persistent PostgreSQL volume retained |
+| `docker compose run --rm --no-deps frontend npm run typecheck` / `npm run build` | Initial runs failed on the Home dialog-state union. The source union was corrected; a rerun was started but no successful result was collected. Final typecheck/build are still pending. |
+
+The Figma Home screenshot was retrieved and inspected. Detailed child-layer context hit the account Starter read quota, so the supplied readable reference remains the fallback design source. The rendered Home page has not yet been visually inspected or compared successfully; no completed browser/layout validation is claimed.
+
+The previous session stopped when automatic approval review could not execute another build because of a usage-limit error. On 2026-12-13 terminal access resumed. `git diff --check` passed during checkpoint preparation. This push preserves the implemented work and does not claim Home is fully verified.
+
+**Next action:** rerun frontend lint/typecheck/build, run `node scripts/home_check.mjs` and the changed Goal regression, inspect actual desktop/mobile rendering against the Home reference, fix any failures and update this status. Keep the next full page on hold until the user reviews Home.
+
 ## Goal page review checkpoint — 2026-11-17
 
 The user approved continuing after Customer. This checkpoint implements Goal only, following the agreed page-by-page review. Branch: `work/frontend-goal`, based on the preserved Customer checkpoint. Existing personal `.vscode/` settings remain untracked and untouched.

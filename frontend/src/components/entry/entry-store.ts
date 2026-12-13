@@ -40,6 +40,10 @@ export function useEntryState(): Record<string, unknown> {
   return parseSnapshot(useSyncExternalStore(subscribe, getSnapshot, () => "{}"));
 }
 
+export function getEntryState(): Record<string, unknown> {
+  return parseSnapshot(getSnapshot());
+}
+
 const subscribeHydration = () => () => {};
 export function useEntryReady(): boolean {
   return useSyncExternalStore(subscribeHydration, () => true, () => false);

@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ChartNoAxesCombined, Check, CornerDownLeft, Plus, Sparkles, Target } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, type KeyboardEvent } from "react";
 import { useController, useForm } from "react-hook-form";
@@ -59,7 +60,8 @@ export function GoalDiscovery() {
     setFocus("goalNote");
   }
   function saveGoal(data: GoalForm) {
-    updateEntryState({ ...data, goalSaved: true, completed: false });
+    updateEntryState({ ...data, goalSaved: true, completed: true });
+    router.push("/workspace/home");
   }
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
@@ -99,7 +101,7 @@ export function GoalDiscovery() {
               <button type="button" className="entry-example-shortcut" aria-label="استفاده از یک نمونهٔ توضیح هدف" onClick={useExample}><Plus aria-hidden="true" /></button>
               <span id="entry-input-help"><CornerDownLeft aria-hidden="true" /><span><bdi>Enter</bdi> برای ثبت <span className="entry-newline-help">· <bdi>Shift + Enter</bdi> خط جدید</span></span></span>
             </div>
-            <button className="entry-send" type="submit" aria-label="ثبت هدف"><ArrowLeft aria-hidden="true" /></button>
+            <button className="entry-send" type="submit" aria-label="ورود به فضای کاری"><ArrowLeft aria-hidden="true" /></button>
           </div>
         </div>
         {errors.goalNote && <p className="entry-error" id="entryNoteError" role="alert">{errors.goalNote.message}</p>}
@@ -108,6 +110,7 @@ export function GoalDiscovery() {
           <span id="entry-character-count" aria-label={`${persianNumber.format(goalNote.length)} از ۲۰۰۰ نویسه`}>{persianNumber.format(goalNote.length)} / ۲۰۰۰</span>
         </div>
         <div className="entry-footer-note">
+          <Link className="entry-demo-link" href="/workspace/home">مستقیم به نمونه برو <ArrowLeft aria-hidden="true" /></Link>
           <span>{persistent ? "پیش‌نویس فقط در همین مرورگر ذخیره می‌شود." : "ذخیره در مرورگر در دسترس نیست؛ پیش‌نویس فقط در این تب نگه داشته می‌شود."}</span>
           <span>نمونهٔ هدف نمایشی است؛ بررسی زنده‌ای انجام نمی‌شود.</span>
         </div>

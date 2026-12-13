@@ -43,7 +43,8 @@ export function AccountForm({ mode }: { mode: "login" | "signup" }) {
       mutation.reset();
       if ("user" in data) {
         client.setQueryData(["session"], data.user);
-        router.replace("/start/idea");
+        const next = new URLSearchParams(window.location.search).get("next");
+        router.replace(next === "/workspace/home" ? next : "/start/idea");
       } else {
         setPendingEmail(values.email);
         setLocalDelivery(data.delivery_mode === "local");

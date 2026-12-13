@@ -46,6 +46,24 @@ class ProjectBriefSerializer(serializers.ModelSerializer):
         return attrs
 
 
+class OnboardingSerializer(serializers.Serializer):
+    expected_user_id = serializers.IntegerField(min_value=1)
+    draft_id = serializers.UUIDField()
+    name = serializers.CharField(max_length=160, required=False, default="پروژهٔ من")
+    brief = ProjectBriefSerializer()
+
+    def validate_brief(self, value):
+        # This is a complete snapshot, validated before a workspace is created.
+        validator = ProjectBriefSerializer(data=value, context={"complete": True})
+        validator.is_valid(raise_exception=True)
+        return validator.validated_data
+
+
+class OnboardingResponseSerializer(serializers.Serializer):
+    workspace = WorkspaceSerializer()
+    brief = ProjectBriefSerializer()
+
+
 class SavedReportSerializer(serializers.ModelSerializer):
     class Meta:
         model = SavedReport

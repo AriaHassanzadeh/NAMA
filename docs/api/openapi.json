@@ -2733,6 +2733,72 @@
                     }
                 }
             }
+        },
+        "/api/v1/workspaces/onboarding/": {
+            "post": {
+                "operationId": "workspaces_onboarding_create",
+                "tags": [
+                    "workspaces"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Onboarding"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Onboarding"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Onboarding"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OnboardingResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OnboardingResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "X-CSRFToken",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Use csrfToken from /auth/csrf/ with its cookie; login rotates it and returns the next token."
+                    }
+                ]
+            }
         }
     },
     "components": {
@@ -3439,6 +3505,47 @@
                 "required": [
                     "key",
                     "path"
+                ]
+            },
+            "Onboarding": {
+                "type": "object",
+                "properties": {
+                    "expected_user_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "draft_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string",
+                        "default": "پروژهٔ من",
+                        "maxLength": 160
+                    },
+                    "brief": {
+                        "$ref": "#/components/schemas/ProjectBrief"
+                    }
+                },
+                "required": [
+                    "brief",
+                    "draft_id",
+                    "expected_user_id"
+                ]
+            },
+            "OnboardingResponse": {
+                "type": "object",
+                "properties": {
+                    "workspace": {
+                        "$ref": "#/components/schemas/Workspace"
+                    },
+                    "brief": {
+                        "$ref": "#/components/schemas/ProjectBrief"
+                    }
+                },
+                "required": [
+                    "brief",
+                    "workspace"
                 ]
             },
             "PaginatedAdList": {

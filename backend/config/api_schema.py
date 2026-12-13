@@ -7,6 +7,7 @@ from demo.views import EntryOptionsView
 from health.views import HealthView
 from workspaces import views as workspace
 from workspaces.serializers import ProjectBriefSerializer, ShopWatchInputSerializer
+from workspaces.serializers import OnboardingSerializer, OnboardingResponseSerializer
 
 
 class CSRFTokenSerializer(serializers.Serializer):
@@ -120,6 +121,8 @@ def configure_api_schema():
     HealthView.serializer_class = HealthResponseSerializer
     extend_schema_view(get=extend_schema(responses={200: HealthResponseSerializer, 503: HealthResponseSerializer}))(HealthView)
     workspace.ProjectBriefView.serializer_class = ProjectBriefSerializer
+    workspace.WorkspaceOnboardingView.serializer_class = OnboardingSerializer
+    extend_schema_view(post=extend_schema(request=OnboardingSerializer, responses={200: OnboardingResponseSerializer, 201: OnboardingResponseSerializer}))(workspace.WorkspaceOnboardingView)
     workspace.CompleteProjectBriefView.serializer_class = ProjectBriefSerializer
     extend_schema_view(post=extend_schema(request=ProjectBriefSerializer, responses=ProjectBriefSerializer))(workspace.CompleteProjectBriefView)
     workspace.BookmarkListView.serializer_class = BookmarkListSerializer

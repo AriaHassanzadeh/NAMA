@@ -65,7 +65,28 @@ python scripts/read_local_email.py --recipient your-email@example.com --open
 
 The browser page requires an explicit **تأیید ایمیل** click. Verification links expire after 24 hours, work once and are replaced by a newer resend. Resend has a 60-second cooldown. Confirmation activates the account; sign in with the same email/password afterward. The local helper never prints the private link unless explicitly given `--json` for automated checks.
 
-For actual inbox delivery, set the documented `EMAIL_*` settings in ignored `.env`, select `django.core.mail.backends.smtp.EmailBackend`, set an appropriate sender and `ACCOUNT_VERIFICATION_ORIGIN`, then recreate backend with `docker compose up -d --wait backend`. SMTP credentials have not been configured or tested. Do not paste passwords or private verification links into Git.
+For actual inbox delivery, set the documented `EMAIL_*` settings in ignored `.env`, select `django.core.mail.backends.smtp.EmailBackend`, set an appropriate sender and `ACCOUNT_VERIFICATION_ORIGIN`, then recreate backend with `docker compose up -d --wait backend`. Verify actual inbox receipt after configuring the account; a successful API response alone does not prove delivery. Do not paste passwords or private verification links into Git.
+
+### Gmail delivery
+
+For local Gmail sending, enable [2-Step Verification and create an App Password](https://support.google.com/accounts/answer/185833?hl=en) named `NAMA Analyze`. Use that generated password, not the normal Google-account password. App Passwords may be unavailable for some organization or protected accounts; do not weaken account security to make the option appear.
+
+Run the setup in your own PowerShell terminal from the project root:
+
+```powershell
+python scripts/configure_gmail.py
+docker compose up -d --no-deps --force-recreate --wait backend
+```
+
+The helper asks for the sender and accepts the App Password through a hidden prompt. It verifies Gmail's certificate, STARTTLS and SMTP authentication **before** enabling SMTP and updating the ignored `.env`. Other environment settings are preserved. It does not send an email. The configuration uses [`smtp.gmail.com:587` with STARTTLS](https://developers.google.com/workspace/gmail/imap/imap-smtp); the sender matches the authenticated Gmail account. Never pass the App Password as a command argument or paste it into chat.
+
+To check the saved configuration/login again without changing files or sending mail:
+
+```powershell
+python scripts/configure_gmail.py --check
+```
+
+After the backend is recreated, open http://localhost:3000/auth/verify and request another verification email for the pending signup. **Repeating signup with an existing address does not resend.** Wait for the 60-second cooldown if needed, check the inbox/spam folder, open the newest email and explicitly confirm. SMTP authentication success alone does not prove that the recipient received a message. Keep `ACCOUNT_VERIFICATION_ORIGIN` set to the frontend URL you use; it is `http://localhost:3000` for this local setup.
 
 ## Daily commands
 

@@ -1,5 +1,29 @@
 # NAMA Analyze status
 
+## Gmail delivery setup — 2026-12-13
+
+The user selected Gmail and supplied the sender address. Gmail's non-secret host, port, sender and TLS settings are prepared in ignored `.env`; its password was not read or printed. The existing file-delivery backend is retained until Gmail authentication succeeds. No real verification email has been sent or received as part of this setup yet.
+
+- Added `scripts/configure_gmail.py`: local interactive setup with a hidden App Password prompt and a read-only `--check` mode. It verifies Gmail's certificate, STARTTLS and SMTP login before enabling SMTP or writing credentials. It does not send an email. Failed authentication preserves `.env`; unrelated environment values are retained. The sender defaults to the locally prepared value and is not hardcoded in Git.
+- Updated `README.md` and `.env.example` with setup, backend recreation and pending-account resend steps, with official Google documentation links. Google App Password creation requires the user's Google-account interaction and cannot be completed by this repository.
+- A Python `smtplib.SMTP` probe executed through `docker compose exec -T backend python -` confirmed access to `smtp.gmail.com:587` and verified STARTTLS using `ssl.create_default_context()`. No login or message submission was attempted.
+- `docker compose config --quiet` passed after preparing local non-secret settings. `git check-ignore --quiet .env` confirmed that the actual sender/credentials file is excluded from Git.
+- `python scripts/configure_gmail.py --help` and `python -m py_compile scripts/configure_gmail.py` passed. `python scripts/configure_gmail.py --check` exited 1 with the expected missing-App-Password message, without attempting SMTP login or sending email. This is an incomplete-configuration result, not a successful authentication check. `git diff --check` passed.
+- Temporary behavior harnesses run as PowerShell here-strings piped to `python -` passed using fake SMTP and `tempfile.TemporaryDirectory`: verified TLS/login order and absence of send calls, no writes on authentication failure, preservation of unrelated values/comments/BOM/CRLF, read-only checking, hidden-input protection, rejected password CLI arguments without echo, and concurrent-edit detection. These did not use real credentials or contact SMTP and do not establish actual Gmail authentication.
+
+**Remaining requirement:** the user creates a Google App Password and enters it through `python scripts/configure_gmail.py` in their own terminal. Then recreate backend, request **Resend verification** for the pending signup and confirm actual inbox receipt. SMTP authentication and inbox delivery must not be marked passed before those steps are performed. The Home browser/build checks remain pending independently.
+
+## Signup email delivery diagnosis — 2026-12-13
+
+The user reported that the verification email does not arrive after signup. Runtime inspection confirmed `django.core.mail.backends.filebased.EmailBackend`: SMTP host, username and password are not configured, and four local email files exist. The app currently prepares local messages; actual inbox delivery has not been configured or verified. The UI already displays the local-only delivery notice. No secret values or private verification links were printed, and no real email was sent during diagnosis.
+
+- `docker compose exec -T backend python manage.py test accounts --verbosity 1` passed: **18 tests**, including verification, resend, duplicate signup and delivery-failure behavior.
+- `docker compose ps` reported frontend, backend and PostgreSQL healthy at this check.
+- No application code, credentials or email backend were changed. The sender provider is pending user selection; then configure its supported authentication through ignored `.env`, recreate backend and verify an actual delivery.
+- For an already-created pending account, use **Resend verification** after configuring delivery; repeating signup deliberately does not send another message. Until SMTP is ready, the existing `python scripts/read_local_email.py --recipient your-email@example.com --open` helper opens the local message privately.
+
+The Home checkpoint and its pending browser/build checks below remain unchanged.
+
 ## Home implementation checkpoint — 2026-12-13
 
 The user requested pushing the current work before further implementation. Branch: `work/frontend-home`, based on `72241fc`. This is a work-in-progress checkpoint; Home browser validation and final production-build verification remain unfinished. Preserve the historical checkpoints below. Personal `.vscode/` settings, `.env`, local emails and dependency/build directories are excluded from this checkpoint.

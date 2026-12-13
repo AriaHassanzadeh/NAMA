@@ -1,5 +1,194 @@
 # NAMA Analyze status
 
+## Home implementation checkpoint — 2026-12-13
+
+The user requested pushing the current work before further implementation. Branch: `work/frontend-home`, based on `72241fc`. This is a work-in-progress checkpoint; Home browser validation and final production-build verification remain unfinished. Preserve the historical checkpoints below. Personal `.vscode/` settings, `.env`, local emails and dependency/build directories are excluded from this checkpoint.
+
+### Current implementation
+
+- Added the real Next.js `/workspace/home` route with the NAMA right sidebar, header, hero/search, setup cards, two banners, sample selections, Ads / Products / Shops tabs and chart/shop insights. Entry and workspace themes have independent preferences. Native dialogs provide search/catalog previews, record details, project profile, saved items and report quick-save; full catalog pages remain later milestones.
+- Home calls the existing same-origin Django APIs backed by PostgreSQL demo records. Counts, cards, crops and metrics come from those APIs. Data stays explicitly illustrative; USD values are preserved, undated trends are not presented as live/time-filtered market research, and thumbnail-only media does not pretend to play video.
+- Completing Goal now marks the local brief complete and enters Home. Idea, Customer and Goal provide the explicit prepared-demo link without completing a brief. Anonymous answers remain browser-local; signed-in completed answers synchronize to Django and are available through the project profile, including edits and manual workspace names.
+- Added session/CSRF-protected `POST /api/v1/workspaces/onboarding/` with `expected_user_id`, stable `draft_id`, `name` and validated `brief`. Retries reuse the same workspace, preserve manual names and reject foreign ownership or an account-switch mismatch before writes. An unchanged successful browser snapshot reads current server values rather than uploading stale answers on every reload. Account-tagged drafts are hidden after logout. No database model or migration changed.
+- Added Recharts `3.11.3` with React-matched `react-is` `19.3.1`. Updated the locked `cross-spawn` and the existing narrow `minimatch` override to resolve the reported dependency advisories. Existing Next.js/React/Node pins are retained.
+- Regenerated `docs/api/openapi.json` and `frontend/src/lib/api/generated.d.ts`. Added `scripts/home_check.mjs` and updated Goal browser checks for the actual Home continuation; these changed browser checks have not yet been completed successfully.
+
+### Files changed
+
+- `frontend/src/app/workspace/`, `frontend/src/components/workspace/`: Home route/layout, catalog cards, native dialogs, project profile/synchronization UI and responsive styles.
+- `frontend/src/lib/api/catalog.ts`, `project.ts`, `generated.d.ts`: typed API integration, runtime response checks and owner-scoped draft synchronization.
+- `frontend/src/components/entry/`: completed-brief handoff, current draft accessor and direct demo links; `components/auth/account-form.tsx`: allowlisted return to Home after sign-in.
+- `backend/workspaces/{serializers,views,urls,tests}.py`, `backend/config/api_schema.py`: onboarding API, ownership/account-switch validation and behavior coverage.
+- `frontend/package.json`, `package-lock.json`, `docs/api/openapi.json`, `scripts/home_check.mjs`, `scripts/goal_check.mjs` and this status entry.
+
+### Actual verification before interruption (2026-12-03)
+
+| Exact command | Observed result |
+| --- | --- |
+| `docker compose exec -T backend python manage.py test --verbosity 1` | All **58 tests passed**, including ownership, idempotency, validation and real session/CSRF account-switch cases |
+| `docker compose exec -T backend python manage.py check` | No issues |
+| `docker compose exec -T backend python manage.py makemigrations --check --dry-run` | No changes detected |
+| `docker compose exec -T backend python manage.py migrate --check` | Passed |
+| `docker compose exec -T backend python manage.py spectacular --file /tmp/nama-openapi.json --format openapi-json --validate --fail-on-warn` | Passed; copied schema to the repository |
+| `npm.cmd exec --yes --package=openapi-typescript@7.13.0 --package=typescript@5.9.3 -- openapi-typescript docs/api/openapi.json --output frontend/src/lib/api/generated.d.ts` | Passed |
+| `docker compose run --rm --no-deps frontend npm run lint` | Passed before the final dialog-state type correction |
+| `docker compose run --rm --no-deps frontend npm audit --json` | Zero vulnerabilities after lockfile repairs |
+| `docker compose build frontend` | Development image built; locked installation reported zero vulnerabilities |
+| `docker compose up -d --no-deps --renew-anon-volumes --wait frontend` | Frontend healthy at that check; persistent PostgreSQL volume retained |
+| `docker compose run --rm --no-deps frontend npm run typecheck` / `npm run build` | Initial runs failed on the Home dialog-state union. The source union was corrected; a rerun was started but no successful result was collected. Final typecheck/build are still pending. |
+
+The Figma Home screenshot was retrieved and inspected. Detailed child-layer context hit the account Starter read quota, so the supplied readable reference remains the fallback design source. The rendered Home page has not yet been visually inspected or compared successfully; no completed browser/layout validation is claimed.
+
+The previous session stopped when automatic approval review could not execute another build because of a usage-limit error. On 2026-12-13 terminal access resumed. `git diff --check` passed during checkpoint preparation. This push preserves the implemented work and does not claim Home is fully verified.
+
+**Next action:** rerun frontend lint/typecheck/build, run `node scripts/home_check.mjs` and the changed Goal regression, inspect actual desktop/mobile rendering against the Home reference, fix any failures and update this status. Keep the next full page on hold until the user reviews Home.
+
+## Goal page review checkpoint — 2026-11-17
+
+The user approved continuing after Customer. This checkpoint implements Goal only, following the agreed page-by-page review. Branch: `work/frontend-goal`, based on the preserved Customer checkpoint. Existing personal `.vscode/` settings remain untracked and untouched.
+
+- Enter through http://localhost:3000/start/idea → http://localhost:3000/start/customer → http://localhost:3000/start/goal.
+- A valid Customer submission saves its answers and opens Goal. Direct Goal access waits for draft recovery, then returns to Idea or Customer according to the first incomplete prerequisite. Guards use actual answer validity rather than saved-acknowledgement flags.
+- Goal matches the supplied reference title/description, three choice cards, optional note, example shortcut, NAMA mark/fonts, shared three-step navigation, RTL and dark/light themes. The required goal choices are market understanding, competitor comparison and opportunity discovery. The note is optional and bounded to 2000 characters.
+- A missing selection shows the reference error and focuses the first choice. Cards support keyboard activation and expose selection state. Enter saves, Shift+Enter inserts a newline, and IME Enter does not submit. Note-only input does not replace the required goal.
+- Drafts persist while editing and survive reload/back/progress navigation. Earlier-step edits invalidate Goal's saved acknowledgement while retaining its values. Theme/source preferences and manual workspace-name fields remain intact. Cross-tab prerequisite changes redirect safely; denied storage retains the clearly labelled tab-only fallback.
+- A valid Goal submission acknowledges the local draft and stays on Goal for review. `completed` remains false; there is no fake Home route or claim of project-profile/server persistence. The reference's completion/profile copy is replaced with accurate local-draft text. Home and authenticated brief upload remain the next review milestone.
+
+### Files changed
+
+- `frontend/src/app/start/goal/page.tsx`, `components/entry/goal-discovery.tsx`: real Goal route/form and accessible choice validation.
+- `components/entry/draft-validation.ts`: Goal schema plus shared Customer draft normalization/validity, so navigation guards and the rendered form agree.
+- `components/entry/discovery-header.tsx`: all three real question routes, prerequisite-aware progress and Goal → Customer back navigation.
+- `components/entry/customer-discovery.tsx`, `idea-discovery.tsx`: Customer → Goal continuation and invalidation of Goal's saved acknowledgement on earlier edits.
+- `scripts/goal_check.mjs`, `scripts/customer_check.mjs`: actual Goal behavior checks and updated Customer continuation regression. `README.md`, `docs/API.md`, this status entry: current route/testing instructions and draft-to-Django field mapping.
+
+No dependency installation, API contract change or database migration was needed. Goal choices/sample are static UI examples; no live research or external provider call occurs. Future authenticated upload maps `goalNote` to Django's existing `goal_note`.
+
+### Checks that passed
+
+| Exact command/check | Actual result |
+| --- | --- |
+| `docker compose run --rm --no-deps frontend npm run lint` | Zero warnings/errors |
+| `docker compose run --rm --no-deps frontend npm run typecheck` | Passed after explicitly preserving the Goal enum type in reactive form values |
+| `docker compose run --rm --no-deps frontend npm run build` | Passed; `/start/goal` generated alongside existing routes |
+| `docker compose build frontend` | Current frontend image built using cached locked dependencies |
+| `docker compose up -d --no-deps --wait frontend` | Frontend healthy; backend/database and persistent volume retained |
+| `npm.cmd --prefix frontend run typecheck` | Local editor route types regenerated; TypeScript passed |
+| `node scripts/goal_check.mjs` with `REFERENCE_ORIGIN=http://127.0.0.1:8767` | Prerequisite guards, real Customer continuation, required selection/optional note, error focus, all choices/toggle, example focus, keyboard/IME, reload/history/progress, earlier-answer/manual-name preservation, cross-tab guards, malformed/unsupported values and denied storage passed; no uncaught browser exceptions |
+| Goal viewports | Both themes at 1440x1000, 1280x900, 768x1024, 390x844, 844x390 and 320x740; aligned RTL content, loaded fonts, no horizontal overflow or overlapping form sections |
+| `node scripts/customer_check.mjs` | Existing Customer validation, fields, navigation, storage and layout cases passed with actual Goal continuation and return navigation |
+| `python scripts/smoke_check.py` | Direct/proxied real-database health and solar HTML/RTL/logo passed |
+| `git diff --check` | Passed |
+
+Goal desktop/mobile screenshots were visually compared with the readable reference; dark/light mobile and composer captures were inspected. Artifacts outside Git: `C:\Users\Admin\AppData\Local\Temp\nama-analyze-goal-TOiNY5` and `C:\Users\Admin\AppData\Local\Temp\nama-analyze-customer-gQFZEF`. The reference was served temporarily for inspection only. No remaining Goal UI/runtime blocker was found.
+
+**Next action:** user reviews Customer → Goal, required selection, optional note and back/edit recovery. Implement Home and the completed-brief handoff only after that review. The full entry-to-workspace milestone is not yet claimed complete.
+
+## Customer page review checkpoint — 2026-11-14
+
+The user approved continuing after Idea. Following the agreed page-by-page review, this checkpoint implements Customer only. Branch: `work/frontend-customer`, based on the preserved Idea/auth checkpoint. Existing personal `.vscode/` settings remain untracked and untouched.
+
+- Start at http://localhost:3000/start/idea and submit a valid idea to enter http://localhost:3000/start/customer.
+- Direct Customer access waits for browser draft recovery, then returns to Idea if its answer is incomplete. Valid stored drafts survive reload; another tab invalidating Idea also returns Customer to Idea without deleting its answers.
+- Customer follows the reference title, description, audience cards, optional market/budget fields, shared NAMA logo/fonts, RTL and dark/light entry themes. Mobile uses normal vertical scrolling with no overlapping composer or horizontal page overflow.
+- Choose consumer/business/both or describe the customer with at least three trimmed characters. Cards expose selection state and support native keyboard activation; selecting a chosen card again clears it. Description maximum is 2000; optional market maximum is 100. Budget options and the clearly illustrative example match the reference.
+- Every edit persists immediately and invalidates the saved acknowledgement/local completion. Enter saves Customer; Shift+Enter adds a newline; IME Enter does not submit. Reload, progress/back navigation, source/theme preferences and manual workspace-name fields are preserved. Blocked storage uses the existing clearly labelled in-memory fallback.
+- Customer submit acknowledges saved answers and stays on Customer for review. Goal remains disabled; the complete project flow and Home are not claimed finished. Drafts remain browser-local, with no answer text in URLs. Existing Django auth and demo APIs continue to work.
+
+### Files changed
+
+- `frontend/src/app/start/customer/page.tsx`, `components/entry/customer-discovery.tsx`: real Customer route and form.
+- `components/entry/discovery-header.tsx`, `draft-validation.ts`: shared step navigation/theme controls and bounded form validation/options. `entry-store.ts` exposes hydration readiness so the route guard does not mistake the server's empty snapshot for a missing draft.
+- `components/entry/idea-discovery.tsx`: valid Idea submission now saves and navigates to Customer; edits invalidate Customer's saved acknowledgement while retaining its values. `idea-discovery.css` shares the entry layout and adds responsive Customer cards/fields.
+- `scripts/customer_check.mjs`, `scripts/idea_check.mjs`: actual Chrome behavior checks for the new page and changed continuation. `README.md`, `docs/API.md`, this status entry: current routes, local draft mapping and scope.
+
+No dependency installation, API contract or database migration was needed. Customer options are static form choices; Idea still uses the labelled mock example API. Future authenticated upload maps reference keys `customer` and `budget` to Django's existing `customer_description` and `budget_band`.
+
+### Checks that passed
+
+| Exact command/check | Actual result |
+| --- | --- |
+| `docker compose run --rm --no-deps frontend npm run lint` | Zero warnings/errors |
+| `docker compose run --rm --no-deps frontend npm run typecheck` | Passed |
+| `docker compose run --rm --no-deps frontend npm run build` | Passed; `/start/customer` generated alongside existing routes |
+| `docker compose build frontend` | Current frontend image built using cached locked dependencies |
+| `docker compose up -d --no-deps --wait frontend` | Frontend healthy; backend/database and persistent volume retained |
+| `npm.cmd --prefix frontend run typecheck` | Local editor route types regenerated; TypeScript passed |
+| `node scripts/customer_check.mjs` with `REFERENCE_ORIGIN=http://127.0.0.1:8766` | Guards, audience/text alternatives, example focus, keyboard/IME, optional fields, saved-state invalidation, reload/history/progress, manual-name preservation, real second-tab invalidation, malformed/blocked storage and reduced motion passed; no uncaught browser exceptions |
+| Customer viewports | Both themes at 1440x1000, 1280x900, 768x1024, 390x844 and 844x390; aligned RTL content, loaded fonts, no horizontal overflow or overlapping form sections |
+| `node scripts/idea_check.mjs` | Existing mock API/loading/error/retry/empty, validation, keyboard, persistence and layout cases passed with actual Customer continuation and return navigation |
+| `python scripts/smoke_check.py` | Direct/proxied real-database health and solar HTML/RTL/logo passed |
+| `git diff --check` | Passed |
+
+Rendered desktop/mobile Customer screenshots were visually compared with the supplied readable reference, including the scrolled mobile composer. Dark and light layouts were inspected. Artifacts outside Git: `C:\Users\Admin\AppData\Local\Temp\nama-analyze-customer-BlzG1U` and `C:\Users\Admin\AppData\Local\Temp\nama-analyze-idea-xu1TEe`. The reference was served temporarily for inspection only. No new UI/runtime blocker remains.
+
+**Next action:** user reviews Idea → Customer, saves/edits answers and checks mobile behavior. Implement Goal only after that review; authenticated project-brief upload and Home remain later parts of the entry milestone.
+
+## Idea, email authentication and local restart — 2026-11-14
+
+The user approved resuming the frontend, then expanded this checkpoint to include a solar **Sign in / Sign up** button, login, signup and email verification. They selected email/password with a verification email. Work began on November 12; an automatic approval-service usage-limit failure prevented the final migration/check command from executing then. On November 14 the user requested another project run; Docker Desktop was stopped, so it was started in the background and the current stack was rebuilt and brought up successfully. This entry supersedes the older pending-frontend notes below.
+
+- Branch: `work/frontend-idea`, based on the preserved `work/database-demo-api` checkpoint.
+- Solar entrance: http://localhost:3000/
+- Idea review page: http://localhost:3000/start/idea
+- Sign in: http://localhost:3000/auth/login/
+- Sign up: http://localhost:3000/auth/signup/
+- Email confirmation/resend: http://localhost:3000/auth/verify/
+- Health: http://localhost:3000/health/; API explorer: http://localhost:3000/api/v1/docs/
+- Frontend, backend and PostgreSQL are healthy. PostgreSQL remains on `127.0.0.1:5433` with its existing named volume. Personal `.vscode/`, local environments, credentials and reference sources were preserved.
+
+### Completed UI and API behavior
+
+- `frontend/src/app/start/`, `components/entry/idea-discovery.tsx` and its CSS implement only the Idea question using the supplied readable reference: shared NAMA mark/fonts, dark default, light theme, RTL, three-step progress, API example chips and a bottom composer in normal document flow.
+- `components/entry/entry-store.ts` extracts the existing `nama-analyze-entry-v1` store without dropping unknown fields. Theme, motion preference and media source survive navigation. Idea saves while typing, restores after reload/back/forward, validates a trimmed minimum of 5 characters and a maximum of 2000, supports Enter/Shift+Enter and respects IME composition. Editing invalidates the saved acknowledgement and prior local completion. Unavailable storage falls back to memory and clearly explains that a reload cannot restore it.
+- Solar/media Start actions now navigate to `/start/idea`. A valid Idea submission saves the draft and announces success; Customer/Goal progress controls remain disabled. No nonexistent Customer/Home route or completed project brief is presented.
+- `components/query-provider.tsx`, `lib/api/entry-options.ts` connect the example chips to the existing same-origin demo endpoint with runtime validation and explicit loading/error/retry/empty states. Free entry remains usable when the examples fail. Answers are not placed in URLs or uploaded to private workspaces at this checkpoint.
+- `frontend/src/app/auth/`, `components/auth/`, `lib/api/auth.ts` implement the requested matching logo/theme for login, signup, password visibility, confirmation validation, pending email state, explicit email confirmation, resend, signed-in account state and logout. Login success enters the existing Idea page. Unsafe calls fetch a CSRF token first and use Django HttpOnly sessions; passwords and verification tokens are absent from localStorage.
+- `backend/accounts/models.py`, `api.py`, `verification.py`, `tests.py`, migration `0002_emailverification_user_email_verification_required_and_more.py`: email/password signup, Django password validation, case-insensitive unique nonblank emails, inactive/unverified new users and compatible legacy username/admin users. A shared normalized lookup also supports preserved legacy emails with surrounding spaces without rewriting those rows.
+- Verification tokens use 32 random bytes, store only a SHA-256 digest bound to the recipient email, expire after 24 hours and work once. Resend serializes per user, has a 60-second cooldown and invalidates an older link. Opening the link does not activate an account; an explicit CSRF-protected POST does. Confirmation does not automatically log in. Signup/resend give generic responses and authentication has IP, identity and global limits. Development throttles use process-local cache; production shared-cache/rate-limit work is deferred.
+- The additive migration checks duplicate normalized emails before changing schema. It applied successfully at startup; no existing account, user import or persistent volume was removed. Actual database metadata now contains 30 physical tables, including `accounts_emailverification`; the three ERDs and all application columns/constraints were refreshed.
+- `backend/config/api_schema.py`, `docs/api/openapi.json`, `frontend/src/lib/api/generated.d.ts` document 34 API paths, including email auth and CSRF. `scripts/export_database_schema.py` includes the new verification table in the actual schema documentation.
+- `compose.yaml`, `.env.example`, backend email settings, `.gitignore`, `backend/.dockerignore` configure file email for local development and environment-based SMTP later. No real SMTP credentials or external email subscription were added. `scripts/read_local_email.py` opens the newest matching local message; private links are only printed with an explicit `--json` flag for automation.
+- `scripts/auth_check.mjs`, `scripts/idea_check.mjs`, updated `scripts/landing_check.mjs`, `README.md`, `docs/API.md` provide actual behavior checks and current local instructions.
+
+New pinned UI dependencies: React Hook Form 7.92.0, resolvers 7.0.6, Zod 4.6.7, TanStack Query 5.107.1 and Lucide React 1.72.0. Stable versions/React peer ranges were checked against the official npm registry and [form](https://react-hook-form.com/get-started), [query](https://tanstack.com/query/latest/docs/framework/react/installation), [Zod](https://zod.dev/) and [Lucide](https://lucide.dev/guide/packages/lucide-react) documentation. Django's [password validation](https://docs.djangoproject.com/en/5.2/topics/auth/passwords/), [file email backend](https://docs.djangoproject.com/en/5.2/topics/email/#file-backend) and [database constraints](https://docs.djangoproject.com/en/5.2/ref/models/constraints/#uniqueconstraint) were checked for the auth implementation. Existing framework/runtime pins remain unchanged.
+
+### Actual verification results
+
+| Exact command/check | Result |
+| --- | --- |
+| `docker compose config --quiet` | Valid configuration, without printing resolved secrets |
+| `docker compose up -d --build --wait` | Both current images built; all three services healthy; pending additive auth migration applied at startup |
+| `docker compose build` then `docker compose up -d --wait` | Final verified source packaged into both images and restarted healthy |
+| `docker compose exec -T backend python manage.py migrate --noinput` | Final repeat found no pending migrations |
+| `docker compose exec -T backend python manage.py check` | No issues |
+| `docker compose exec -T backend python manage.py test --verbosity 1` | Final run: all 50 tests passed against PostgreSQL; temporary test database removed |
+| `docker compose exec -T backend python manage.py makemigrations --check --dry-run` | No model drift |
+| `docker compose exec -T backend python manage.py spectacular --file /tmp/nama-openapi.json --format openapi-json --validate --fail-on-warn` | Zero schema warnings/errors; 34 paths; copied to `docs/api/openapi.json` |
+| `npm.cmd exec --yes --package=openapi-typescript@7.13.0 --package=typescript@5.9.3 -- openapi-typescript docs/api/openapi.json --output frontend/src/lib/api/generated.d.ts` | Generated updated frontend types in the isolated compatible tool environment |
+| `docker compose run --rm --no-deps frontend npm run lint` | Zero warnings/errors |
+| `docker compose run --rm --no-deps frontend npm run typecheck` | Passed after correcting the auth mutation's union response inference |
+| `npm.cmd --prefix frontend run typecheck` | Local editor route declarations regenerated and TypeScript passed |
+| `docker compose run --rm --no-deps frontend npm run build` | Passed; solar, health, Idea and all three auth routes generated |
+| `docker compose run --rm --no-deps frontend npm audit` | Zero reported vulnerabilities |
+| `node scripts/auth_check.mjs` | Real signup/local verification/verified login, replay rejection, missing-link recovery, disabled pending submit, password confirmation/toggle, rate/network recovery, keyboard login, session HttpOnly/CSRF and no credentials in localStorage passed |
+| `node scripts/landing_check.mjs` | All original motion/theme/keyboard/layout checks plus real Idea navigation passed |
+| `node scripts/idea_check.mjs` | Draft/example/validation/Enter/Shift+Enter/IME/reload/back/forward/error/retry/empty/blocked-storage cases passed; both themes at 1440x1000, 1280x900, 768x1024, 390x844 and 844x390 |
+| `python scripts/smoke_check.py` | Direct/proxied database health and solar HTML/RTL/logo passed |
+| `python scripts/api_smoke_check.py` | Existing 6/8/10 demo catalog, media/export, reports/Home/options, ownership rejection, 34-path schema and bundled Swagger assets passed |
+| `python scripts/export_database_schema.py` | 30 actual PostgreSQL tables and three ERDs exported, including all verification columns/constraints |
+| `git diff --check` | Passed |
+
+Auth was visually inspected in dark/light desktop/mobile screenshots. Idea was compared with the actual readable reference at desktop/mobile sizes. Its light labels were darkened for readable contrast, and composer tools/send placement was corrected to match the reference. A Chrome/CDP `captureBeyondViewport` artifact initially showed an offset/crop despite correct DOM bounds; viewport-only captures and explicit root/center bounds checks confirmed the correct rendered layout. The browser harness was also corrected to await the current mounted form and distinct failure responses instead of reading a prior route during navigation. No remaining browser exception was observed.
+
+Final browser artifacts (outside Git): `C:\Users\Admin\AppData\Local\Temp\nama-analyze-auth-KQBRZW`, `nama-analyze-landing-N1XgeC`, `nama-analyze-idea-wALnVU`. Earlier reference-comparison artifacts: `C:\Users\Admin\AppData\Local\Temp\nama-analyze-idea-8RfwKB`.
+
+### Local verification mail and next review
+
+Default delivery is **local file email**, not a real inbox. After signup, run `python scripts/read_local_email.py --recipient your-email@example.com --open`, click **تأیید ایمیل**, then sign in. The UI explicitly labels local delivery. SMTP settings are documented but real inbox delivery has not been configured or tested. Local browser checks leave isolated `example.test` accounts for inspection; no shared demo credentials were created.
+
+No remaining local startup/auth/Idea check blocker. Password recovery, authenticated project-brief upload, Customer/Goal/Home UI and production delivery remain separate work. **Next action:** user reviews solar → Idea and solar → sign-in/signup/verification before the next Customer page. Do not implement the remaining frontend pages without that review.
+
 ## Database and demo API review checkpoint — 2026-11-12
 
 The user approved continuing after the landing, then explicitly requested the database and APIs across the Analyze pages before further frontend implementation. This supersedes the earlier page-order checkpoint below. The next Idea page has not been implemented. Explanations are in English at the user's request; the application remains Persian RTL.
